@@ -21,8 +21,8 @@ variable "alb_app" {
 # policies. Those carry wildcards (ec2:*, cloudformation:*, acm:*) and permissions
 # for services this type doesn't deploy. The workspace role also already has six
 # common policies attached, and the default limit is ten, so this type is kept to
-# two policies: compute (Lambda and its triggers) and network (VPC, ALB,
-# certificate, access logs, WAF)
+# two policies: compute (Lambda and its triggers) and network (security groups,
+# ALB, certificate, access logs, WAF)
 
 data "aws_iam_policy_document" "alb0" {
   count = var.alb_app != null ? 1 : 0
@@ -127,8 +127,8 @@ data "aws_iam_policy_document" "alb0" {
 data "aws_iam_policy_document" "alb1" {
   count = var.alb_app != null ? 1 : 0
 
-  # Reads made by the provider for the VPC, subnets, route tables, security groups and
-  # VPC Lambdas
+  # Reads made by the provider for the existing VPC and subnets, the security groups
+  # and VPC Lambdas
   statement {
     sid       = "ec2read0"
     effect    = "Allow"
@@ -136,37 +136,25 @@ data "aws_iam_policy_document" "alb1" {
     actions   = ["ec2:Describe*"]
   }
 
-  # The network the ALB and VPC Lambdas sit in, and their security groups. EC2
-  # resources have generated IDs, so they can't be scoped by name. The network
-  # interface actions are for destroys: the provider removes the ENIs VPC Lambdas
-  # leave behind before it can delete their subnets and security groups
+  # The security groups of the ALB and of VPC Lambdas. The VPC and subnets come from
+  # the infrastructure repo, so the workspace can't create or change those. Security
+  # groups have generated IDs, so they can't be scoped by name. The network interface
+  # actions are for destroys: the provider removes the ENIs VPC Lambdas leave behind
+  # before it can delete their security groups
   statement {
     sid       = "ec2write0"
     effect    = "Allow"
     resources = ["*"]
     actions = [
-      "ec2:AssociateRouteTable",
       "ec2:AuthorizeSecurityGroupEgress",
       "ec2:AuthorizeSecurityGroupIngress",
-      "ec2:CreateRoute",
-      "ec2:CreateRouteTable",
       "ec2:CreateSecurityGroup",
-      "ec2:CreateSubnet",
       "ec2:CreateTags",
-      "ec2:CreateVpc",
       "ec2:DeleteNetworkInterface",
-      "ec2:DeleteRoute",
-      "ec2:DeleteRouteTable",
       "ec2:DeleteSecurityGroup",
-      "ec2:DeleteSubnet",
       "ec2:DeleteTags",
-      "ec2:DeleteVpc",
       "ec2:DetachNetworkInterface",
-      "ec2:DisassociateRouteTable",
       "ec2:ModifySecurityGroupRules",
-      "ec2:ModifySubnetAttribute",
-      "ec2:ModifyVpcAttribute",
-      "ec2:ReplaceRoute",
       "ec2:RevokeSecurityGroupEgress",
       "ec2:RevokeSecurityGroupIngress",
       "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
