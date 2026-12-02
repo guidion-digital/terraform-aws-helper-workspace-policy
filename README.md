@@ -54,3 +54,5 @@ are optional for backwards compatibility with older TFE workspace modules; the
 event-capture statements are omitted when they are not supplied.
 The account-level CloudWatch Logs resource-policy actions remain scoped to `*`
 because those APIs do not support resource ARNs.
+
+The `alb_app` policies are for [app-alb-lambda](https://github.com/guidion-digital/terraform-aws-app-alb-lambda): Lambdas behind an Application Load Balancer. The type is two policies (compute, and network) and doesn't build on the `lambda_app` or `api_app` ones, so that it stays within the role's managed policy limit and has no `ec2:*`, `acm:*` or `cloudformation:*` wildcards. It lets the workspace create a VPC (the module's example does), but not a Transit Gateway attachment: a VPC that needs one comes from the infrastructure repo.

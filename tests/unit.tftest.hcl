@@ -222,3 +222,50 @@ run "container_policies_returned_only" {
     error_message = "A container policy was not returned when we supplied a value for the var.container_app map"
   }
 }
+
+run "alb_policies_returned_only" {
+  module {
+    source = "./examples/test_app"
+  }
+
+  command = plan
+
+  variables {
+    application_name     = var.application_name
+    application_role_arn = var.application_role_arn
+    project              = var.project
+    domain_account_role  = var.domain_account_role
+
+    alb_app = {
+      sqs_arns                = ["arn:aws:sqs:*:123456789012:foobar*"],
+      event_arns              = ["arn:aws:events:*:123456789012:rule/foobar-*"],
+      loadbalancer_arns       = ["arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/foobar/*"],
+      targetgroup_arns        = ["arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/foobar*/*"],
+      access_logs_bucket_arns = ["arn:aws:s3:::foobar-alb-logs-123456789012", "arn:aws:s3:::foobar-alb-logs-123456789012/*"],
+      firewall_arns           = ["arn:aws:wafv2:eu-central-1:123456789012:regional/webacl/foobar-alb-web-acl/*"]
+    }
+  }
+
+  assert {
+    condition     = length(module.workspace_user_permissions.alb_type_policy_arns) == 2
+    error_message = "Two ALB policies were not returned when we supplied a value for the var.alb_app map"
+  }
+
+  assert {
+    condition = alltrue([
+      length(module.workspace_user_permissions.cdn_type_policy_arns) == 0,
+      length(module.workspace_user_permissions.api_type_policy_arns) == 0,
+      length(module.workspace_user_permissions.lambda_type_policy_arns) == 0,
+      length(module.workspace_user_permissions.container_type_policy_arns) == 0
+    ])
+    error_message = "Another application type's policy was returned but we only supplied a value to var.alb_app"
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(module.workspace_user_permissions.generated_alb_policy_1).Statement :
+      !contains(flatten([statement.Action]), "ec2:*")
+    ])
+    error_message = "The ALB network policy must not grant ec2:*"
+  }
+}
