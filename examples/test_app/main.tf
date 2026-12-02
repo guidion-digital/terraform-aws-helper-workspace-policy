@@ -14,4 +14,5 @@ module "workspace_user_permissions" {
   api_app       = null
   container_app = null
   ec2_app       = null
+  alb_app       = null
 }
