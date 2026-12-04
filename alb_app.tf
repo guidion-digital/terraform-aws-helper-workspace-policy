@@ -72,6 +72,18 @@ data "aws_iam_policy_document" "alb0" {
     ]
   }
 
+  # Creating an event source mapping with tags also needs permission to tag it
+  statement {
+    sid       = "lambda2"
+    effect    = "Allow"
+    resources = ["arn:aws:lambda:*:${data.aws_caller_identity.current.account_id}:event-source-mapping:*"]
+    actions = [
+      "lambda:ListTags",
+      "lambda:TagResource",
+      "lambda:UntagResource"
+    ]
+  }
+
   statement {
     sid       = "events0"
     effect    = "Allow"
@@ -128,12 +140,15 @@ data "aws_iam_policy_document" "alb1" {
   count = var.alb_app != null ? 1 : 0
 
   # Reads made by the provider for the existing VPC and subnets, the security groups
-  # and VPC Lambdas
+  # and VPC Lambdas. ELB calls GetSecurityGroupsForVpc when creating the load balancer
   statement {
     sid       = "ec2read0"
     effect    = "Allow"
     resources = ["*"]
-    actions   = ["ec2:Describe*"]
+    actions = [
+      "ec2:Describe*",
+      "ec2:GetSecurityGroupsForVpc"
+    ]
   }
 
   # The security groups of the ALB and of VPC Lambdas. The VPC and subnets come from
